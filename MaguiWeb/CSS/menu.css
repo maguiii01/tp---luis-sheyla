@@ -1,0 +1,102 @@
+/* ===== Tipografía Winkle (colocar el archivo en /fonts) ===== */
+@font-face {
+    font-family: 'Winkle';
+    src: url('../fonts/Winkle.woff2') format('woff2'),
+         url('../fonts/Winkle.ttf') format('truetype');
+    font-weight: normal;
+    font-style: normal;
+    font-display: swap;
+}
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+html, body {
+    height: 100%;
+}
+
+body {
+    font-family: 'Winkle', 'Segoe UI', Arial, sans-serif;
+    color: #0b2f5b;
+    background: #ffffff url('../img/fondo.jpeg') no-repeat center center fixed;
+    background-size: cover;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+/* ===== Tarjeta del menú ===== */
+body > div {
+    width: 100%;
+    max-width: 420px;
+    margin: 20px;
+    padding: 40px 36px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    background: rgba(255, 255, 255, 0.72);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border: 1px solid rgba(255, 255, 255, 0.8);
+    border-radius: 20px;
+    box-shadow: 0 15px 40px rgba(6, 55, 110, 0.35);
+}
+
+h2 {
+    font-size: 2.2rem;
+    font-weight: normal;
+    text-align: center;
+    color: #06407a;
+    margin-bottom: 14px;
+}
+
+button {
+    width: 100%;
+    padding: 14px;
+    font-family: inherit;
+    font-size: 1.1rem;
+    letter-spacing: 0.5px;
+    color: #ffffff;
+    background: linear-gradient(135deg, #0a77b8, #06407a);
+    border: none;
+    border-radius: 10px;
+    cursor: pointer;
+    box-shadow: 0 6px 16px rgba(6, 64, 122, 0.3);
+    transition: transform 0.15s, box-shadow 0.15s, filter 0.15s;
+}
+
+button:hover {
+    transform: translateY(-2px);
+    filter: brightness(1.1);
+    box-shadow: 0 10px 22px rgba(6, 64, 122, 0.45);
+}
+
+button:active {
+    transform: translateY(0);
+}
+
+/* El botón "Salir" (último) con estilo distinto */
+button:last-of-type {
+    margin-top: 10px;
+    color: #06407a;
+    background: rgba(255, 255, 255, 0.85);
+    border: 2px solid #06407a;
+    box-shadow: none;
+}
+
+button:last-of-type:hover {
+    color: #ffffff;
+    background: #06407a;
+}
+
+@media (max-width: 480px) {
+    body > div {
+        padding: 28px 22px;
+    }
+    h2 {
+        font-size: 1.8rem;
+    }
+}

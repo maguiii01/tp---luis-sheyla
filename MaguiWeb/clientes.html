@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Gestión de Clientes</title>
+    <link rel="stylesheet" href="CSS/clientes.css" />
+    <script>if (!sessionStorage.getItem("sesion")) { location.replace("login.html"); }</script>
+</head>
+<body>
+
+    <header>
+        <h1>Gestión de Clientes</h1>
+        <a href="menu (1).html">Volver al menú</a>
+    </header>
+
+    <h2>Datos Personales</h2>
+
+    <form id="formClientes" autocomplete="off">
+
+        <label for="id">ID:</label>
+        <input type="number" id="id" disabled />
+
+        <label for="apellido">Apellido:</label>
+        <input type="text" id="apellido" maxlength="50" />
+
+        <label for="nombre">Nombre:</label>
+        <input type="text" id="nombre" maxlength="50" />
+
+        <label for="dni">DNI:</label>
+        <input type="text" id="dni" maxlength="8" inputmode="numeric" />
+
+        <label for="correo">Correo:</label>
+        <input type="email" id="correo" maxlength="100" />
+
+        <label for="celular">Celular:</label>
+        <input type="text" id="celular" maxlength="8" inputmode="numeric" />
+
+        <label for="genero">Género:</label>
+        <select id="genero">
+            <option value="">Seleccione un género</option>
+            <option value="Masculino">Masculino</option>
+            <option value="Femenino">Femenino</option>
+            <option value="Otro">Otro</option>
+        </select>
+
+        <label for="ciudad">Ciudad:</label>
+        <input type="text" id="ciudad" maxlength="50" />
+
+        <label for="estado">Estado:</label>
+        <select id="estado">
+            <option value="">Seleccione un estado</option>
+            <option value="Activo">Activo</option>
+            <option value="Inactivo">Inactivo</option>
+            <option value="Moroso">Moroso</option>
+        </select>
+
+        <button type="button" id="btnNuevo">Nuevo</button>
+        <button type="button" id="btnModificar">Modificar</button>
+        <button type="button" id="btnEliminar">Eliminar</button>
+        <button type="button" id="btnGuardar">Guardar</button>
+        <button type="button" id="btnCancelar">Cancelar</button>
+
+    </form>
+
+    <p id="mensaje" class="mensaje"></p>
+
+    <hr />
+
+    <h2>Filtros de Búsqueda</h2>
+
+    <label for="filtroApellido">Apellido:</label>
+    <input type="text" id="filtroApellido" />
+
+    <label for="filtroNombre">Nombre:</label>
+    <input type="text" id="filtroNombre" />
+
+    <label for="filtroDNI">DNI:</label>
+    <input type="text" id="filtroDNI" />
+
+    <label for="filtroCorreo">Correo:</label>
+    <input type="text" id="filtroCorreo" />
+
+    <hr />
+
+    <h2>Lista de Clientes</h2>
+
+    <table>
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Apellido</th>
+                <th>Nombre</th>
+                <th>DNI</th>
+                <th>Correo</th>
+                <th>Género</th>
+                <th>Ciudad</th>
+                <th>Celular</th>
+                <th>Estado</th>
+            </tr>
+        </thead>
+        <tbody id="tablaClientes"></tbody>
+    </table>
+
+    <script>
+function crearCrud(cfg) {
+            const $ = id => document.getElementById(id);
+            const tbody = $(cfg.tbody);
+            const msg = $("mensaje");
+            const campos = cfg.campos;
+            const sinRecorte = cfg.sinRecorte || [];
+            let modo = "ninguno";      // "ninguno" | "nuevo" | "editar"
+            let seleccionId = null;
+
+            function guardarLista(lista) {
+                try { localStorage.setItem(cfg.key, JSON.stringify(lista)); } catch (e) { }
+            }
+
+            function leer() {
+                try {
+                    const d = JSON.parse(localStorage.getItem(cfg.key));
+                    if (Array.isArray(d)) return d;
+                } catch (e) { }
+                const copia = cfg.inicial.map(x => Object.assign({}, x));
+                guardarLista(copia);
+                return copia;
+            }
+
+            function mostrar(texto, esError) {
+                msg.textContent = texto || "";
+                msg.className = "mensaje" + (esError ? " error" : "");
+            }
+
+            function siguienteId(lista) {
+                return lista.reduce((max, x) => Math.max(max, x.id), 0) + 1;
+            }
+
+            function valor(id) {
+                const el = $(id);
+                return el ? el.value.trim().toLowerCase() : "";
+            }
+
+            function leerForm() {
+                const d = {};
+                campos.forEach(c => {
+                    d[c] = sinRecorte.includes(c) ? $(c).value : $(c).value.trim();
+                });
+                return d;
+            }
+
+            function llenarForm(item) {
+                $("id").value = item ? item.id : "";
+                campos.forEach(c => { $(c).value = item ? item[c] : ""; });
+            }
+
+            function habilitar(si) {
+                campos.forEach(c => { $(c).disabled = !si; });
+            }
+
+            function botones() {
+                const libre = modo === "ninguno";
+                const haySeleccion = seleccionId !== null;
+                $("btnNuevo").disabled = !libre;
+                $("btnModificar").disabled = !(libre && haySeleccion);
+                $("btnEliminar").disabled = !(libre && haySeleccion);
+                $("btnGuardar").disabled = libre;
+                $("btnCancelar").disabled = libre;
+            }
+
+            function render() {
+                const lista = leer().filter(x => cfg.filtrar(x, valor));
+                tbody.innerHTML = "";
+
+                if (!lista.length) {
+                    const tr = document.createElement("tr");
+                    const td = document.createElement("td");
+                    td.colSpan = cfg.columnas.length;
+                    td.textContent = "No hay registros para mostrar.";
+                    tr.appendChild(td);
+                    tbody.appendChild(tr);
+                    return;
+                }
+
+                lista.forEach(item => {
+                    const tr = document.createElement("tr");
+                    if (item.id === seleccionId) tr.className = "seleccionada";
+                    cfg.columnas.forEach(col => {
+                        const td = document.createElement("td");
+                        const v = item[col.campo];
+                        td.textContent = col.formato ? col.formato(v) : v;
+                        tr.appendChild(td);
+                    });
+                    tr.addEventListener("click", () => seleccionar(item.id));
+                    tbody.appendChild(tr);
+                });
+            }
+
+            function seleccionar(id) {
+                if (modo !== "ninguno") return;
+                const item = leer().find(x => x.id === id);
+                if (!item) return;
+                seleccionId = id;
+                llenarForm(item);
+                botones();
+                render();
+                mostrar("");
+            }
+
+            function volverAlInicio() {
+                modo = "ninguno";
+                seleccionId = null;
+                llenarForm(null);
+                habilitar(false);
+                botones();
+                render();
+            }
+
+            function nuevo() {
+                modo = "nuevo";
+                seleccionId = null;
+                llenarForm(null);
+                $("id").value = siguienteId(leer());
+                habilitar(true);
+                botones();
+                render();
+                mostrar("");
+                $(campos[0]).focus();
+            }
+
+            function modificar() {
+                if (modo !== "ninguno" || seleccionId === null) return;
+                modo = "editar";
+                habilitar(true);
+                botones();
+                mostrar("Editando el registro " + seleccionId + ".");
+                $(campos[0]).focus();
+            }
+
+            function guardar() {
+                if (modo === "ninguno") return;
+                const lista = leer();
+                const crudo = leerForm();
+                const error = cfg.validar(crudo, lista, modo === "editar" ? seleccionId : null);
+                if (error) {
+                    mostrar(error, true);
+                    return;
+                }
+                const datos = cfg.preparar ? cfg.preparar(crudo) : crudo;
+
+                let texto;
+                if (modo === "nuevo") {
+                    lista.push(Object.assign({ id: siguienteId(lista) }, datos));
+                    texto = "Registro guardado correctamente.";
+                } else {
+                    const i = lista.findIndex(x => x.id === seleccionId);
+                    lista[i] = Object.assign({ id: seleccionId }, datos);
+                    texto = "Registro actualizado correctamente.";
+                }
+                guardarLista(lista);
+                volverAlInicio();
+                mostrar(texto);
+            }
+
+            function eliminar() {
+                if (modo !== "ninguno" || seleccionId === null) return;
+                const lista = leer();
+                const item = lista.find(x => x.id === seleccionId);
+                const error = cfg.puedeEliminar ? cfg.puedeEliminar(item, lista) : null;
+                if (error) {
+                    mostrar(error, true);
+                    return;
+                }
+                if (!confirm("¿Seguro que querés eliminar este registro?")) return;
+                guardarLista(lista.filter(x => x.id !== seleccionId));
+                volverAlInicio();
+                mostrar("Registro eliminado.");
+            }
+
+            function cancelar() {
+                volverAlInicio();
+                mostrar("");
+            }
+
+            // ----- Eventos -----
+            $("btnNuevo").addEventListener("click", nuevo);
+            $("btnModificar").addEventListener("click", modificar);
+            $("btnEliminar").addEventListener("click", eliminar);
+            $("btnGuardar").addEventListener("click", guardar);
+            $("btnCancelar").addEventListener("click", cancelar);
+
+            $(cfg.form).addEventListener("submit", e => {
+                e.preventDefault();
+                guardar();
+            });
+
+            cfg.filtros.forEach(id => {
+                $(id).addEventListener("input", render);
+                $(id).addEventListener("change", render);
+            });
+
+            // ----- Inicio -----
+            volverAlInicio();
+            mostrar("Presioná \"Nuevo\" para cargar un registro, o hacé clic en una fila de la tabla para modificarlo o eliminarlo.");
+}
+
+crearCrud({
+            key: "clientes_biblioteca",
+            inicial: [{
+                id: 1, apellido: "Pérez", nombre: "Juan", dni: "12345678",
+                correo: "juan.perez@mail.com", genero: "Masculino", ciudad: "Córdoba",
+                celular: "12345678", estado: "Activo"
+            }],
+            form: "formClientes",
+            tbody: "tablaClientes",
+            campos: ["apellido", "nombre", "dni", "correo", "celular", "genero", "ciudad", "estado"],
+            columnas: [
+                { campo: "id" }, { campo: "apellido" }, { campo: "nombre" }, { campo: "dni" },
+                { campo: "correo" }, { campo: "genero" }, { campo: "ciudad" },
+                { campo: "celular" }, { campo: "estado" }
+            ],
+            filtros: ["filtroApellido", "filtroNombre", "filtroDNI", "filtroCorreo"],
+            filtrar: (x, v) =>
+                x.apellido.toLowerCase().includes(v("filtroApellido")) &&
+                x.nombre.toLowerCase().includes(v("filtroNombre")) &&
+                x.dni.toLowerCase().includes(v("filtroDNI")) &&
+                x.correo.toLowerCase().includes(v("filtroCorreo")),
+            validar: (d, lista, idActual) => {
+                if (!d.apellido) return "Ingresá el apellido.";
+                if (!d.nombre) return "Ingresá el nombre.";
+                if (!/^\d{8}$/.test(d.dni)) return "El DNI debe tener exactamente 8 números.";
+                if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d.correo)) return "Ingresá un correo válido.";
+                if (!/^\d{8}$/.test(d.celular)) return "El celular debe tener exactamente 8 números.";
+                if (!d.genero) return "Seleccioná un género.";
+                if (!d.estado) return "Seleccioná un estado.";
+                if (lista.some(c => c.dni === d.dni && c.id !== idActual)) return "Ya existe un cliente con ese DNI.";
+                return null;
+            },
+            puedeEliminar: item => {
+                let prestamos = [];
+                try { prestamos = JSON.parse(localStorage.getItem("prestamos_biblioteca")) || []; } catch (e) { }
+                const nombreCompleto = (item.nombre + " " + item.apellido).toLowerCase();
+                const activo = prestamos.some(p => p.estado === "Activo" && String(p.cliente).toLowerCase() === nombreCompleto);
+                return activo ? "No se puede eliminar: el cliente tiene un préstamo activo." : null;
+            }
+});
+    </script>
+
+</body>
+</html>

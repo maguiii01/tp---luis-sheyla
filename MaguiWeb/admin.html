@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Gestión de Administradores</title>
+    <link rel="stylesheet" href="CSS/admin.css" />
+    <script>if (!sessionStorage.getItem("sesion")) { location.replace("login.html"); }</script>
+</head>
+<body>
+
+    <header>
+        <h1>Gestión de Administradores</h1>
+        <a href="menu (1).html">Volver al menú</a>
+    </header>
+
+    <h2>Datos Personales</h2>
+
+    <form id="formAdministradores" autocomplete="off">
+
+        <label for="id">ID:</label>
+        <input type="number" id="id" disabled />
+
+        <label for="usuario">Usuario:</label>
+        <input type="text" id="usuario" maxlength="30" />
+
+        <label for="contrasena">Contraseña:</label>
+        <input type="password" id="contrasena" maxlength="30" autocomplete="new-password" />
+
+        <label for="estado">Estado:</label>
+        <select id="estado">
+            <option value="">Seleccione</option>
+            <option value="Activo">Activo</option>
+            <option value="Inactivo">Inactivo</option>
+        </select>
+
+        <button type="button" id="btnNuevo">Nuevo</button>
+        <button type="button" id="btnModificar">Modificar</button>
+        <button type="button" id="btnEliminar">Eliminar</button>
+        <button type="button" id="btnGuardar">Guardar</button>
+        <button type="button" id="btnCancelar">Cancelar</button>
+
+    </form>
+
+    <p id="mensaje" class="mensaje"></p>
+
+    <hr />
+
+    <h2>Filtro</h2>
+
+    <label for="txt_FiltroUsuario">Usuario:</label>
+    <input type="text" id="txt_FiltroUsuario" placeholder="Buscar por usuario" />
+
+    <hr />
+
+    <h2>Lista de Administradores</h2>
+
+    <table>
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Usuario</th>
+                <th>Contraseña</th>
+                <th>Estado</th>
+            </tr>
+        </thead>
+        <tbody id="dgv_Administradores"></tbody>
+    </table>
+
+    <script>
+function crearCrud(cfg) {
+            const $ = id => document.getElementById(id);
+            const tbody = $(cfg.tbody);
+            const msg = $("mensaje");
+            const campos = cfg.campos;
+            const sinRecorte = cfg.sinRecorte || [];
+            let modo = "ninguno";      // "ninguno" | "nuevo" | "editar"
+            let seleccionId = null;
+
+            function guardarLista(lista) {
+                try { localStorage.setItem(cfg.key, JSON.stringify(lista)); } catch (e) { }
+            }
+
+            function leer() {
+                try {
+                    const d = JSON.parse(localStorage.getItem(cfg.key));
+                    if (Array.isArray(d)) return d;
+                } catch (e) { }
+                const copia = cfg.inicial.map(x => Object.assign({}, x));
+                guardarLista(copia);
+                return copia;
+            }
+
+            function mostrar(texto, esError) {
+                msg.textContent = texto || "";
+                msg.className = "mensaje" + (esError ? " error" : "");
+            }
+
+            function siguienteId(lista) {
+                return lista.reduce((max, x) => Math.max(max, x.id), 0) + 1;
+            }
+
+            function valor(id) {
+                const el = $(id);
+                return el ? el.value.trim().toLowerCase() : "";
+            }
+
+            function leerForm() {
+                const d = {};
+                campos.forEach(c => {
+                    d[c] = sinRecorte.includes(c) ? $(c).value : $(c).value.trim();
+                });
+                return d;
+            }
+
+            function llenarForm(item) {
+                $("id").value = item ? item.id : "";
+                campos.forEach(c => { $(c).value = item ? item[c] : ""; });
+            }
+
+            function habilitar(si) {
+                campos.forEach(c => { $(c).disabled = !si; });
+            }
+
+            function botones() {
+                const libre = modo === "ninguno";
+                const haySeleccion = seleccionId !== null;
+                $("btnNuevo").disabled = !libre;
+                $("btnModificar").disabled = !(libre && haySeleccion);
+                $("btnEliminar").disabled = !(libre && haySeleccion);
+                $("btnGuardar").disabled = libre;
+                $("btnCancelar").disabled = libre;
+            }
+
+            function render() {
+                const lista = leer().filter(x => cfg.filtrar(x, valor));
+                tbody.innerHTML = "";
+
+                if (!lista.length) {
+                    const tr = document.createElement("tr");
+                    const td = document.createElement("td");
+                    td.colSpan = cfg.columnas.length;
+                    td.textContent = "No hay registros para mostrar.";
+                    tr.appendChild(td);
+                    tbody.appendChild(tr);
+                    return;
+                }
+
+                lista.forEach(item => {
+                    const tr = document.createElement("tr");
+                    if (item.id === seleccionId) tr.className = "seleccionada";
+                    cfg.columnas.forEach(col => {
+                        const td = document.createElement("td");
+                        const v = item[col.campo];
+                        td.textContent = col.formato ? col.formato(v) : v;
+                        tr.appendChild(td);
+                    });
+                    tr.addEventListener("click", () => seleccionar(item.id));
+                    tbody.appendChild(tr);
+                });
+            }
+
+            function seleccionar(id) {
+                if (modo !== "ninguno") return;
+                const item = leer().find(x => x.id === id);
+                if (!item) return;
+                seleccionId = id;
+                llenarForm(item);
+                botones();
+                render();
+                mostrar("");
+            }
+
+            function volverAlInicio() {
+                modo = "ninguno";
+                seleccionId = null;
+                llenarForm(null);
+                habilitar(false);
+                botones();
+                render();
+            }
+
+            function nuevo() {
+                modo = "nuevo";
+                seleccionId = null;
+                llenarForm(null);
+                $("id").value = siguienteId(leer());
+                habilitar(true);
+                botones();
+                render();
+                mostrar("");
+                $(campos[0]).focus();
+            }
+
+            function modificar() {
+                if (modo !== "ninguno" || seleccionId === null) return;
+                modo = "editar";
+                habilitar(true);
+                botones();
+                mostrar("Editando el registro " + seleccionId + ".");
+                $(campos[0]).focus();
+            }
+
+            function guardar() {
+                if (modo === "ninguno") return;
+                const lista = leer();
+                const crudo = leerForm();
+                const error = cfg.validar(crudo, lista, modo === "editar" ? seleccionId : null);
+                if (error) {
+                    mostrar(error, true);
+                    return;
+                }
+                const datos = cfg.preparar ? cfg.preparar(crudo) : crudo;
+
+                let texto;
+                if (modo === "nuevo") {
+                    lista.push(Object.assign({ id: siguienteId(lista) }, datos));
+                    texto = "Registro guardado correctamente.";
+                } else {
+                    const i = lista.findIndex(x => x.id === seleccionId);
+                    lista[i] = Object.assign({ id: seleccionId }, datos);
+                    texto = "Registro actualizado correctamente.";
+                }
+                guardarLista(lista);
+                volverAlInicio();
+                mostrar(texto);
+            }
+
+            function eliminar() {
+                if (modo !== "ninguno" || seleccionId === null) return;
+                const lista = leer();
+                const item = lista.find(x => x.id === seleccionId);
+                const error = cfg.puedeEliminar ? cfg.puedeEliminar(item, lista) : null;
+                if (error) {
+                    mostrar(error, true);
+                    return;
+                }
+                if (!confirm("¿Seguro que querés eliminar este registro?")) return;
+                guardarLista(lista.filter(x => x.id !== seleccionId));
+                volverAlInicio();
+                mostrar("Registro eliminado.");
+            }
+
+            function cancelar() {
+                volverAlInicio();
+                mostrar("");
+            }
+
+            // ----- Eventos -----
+            $("btnNuevo").addEventListener("click", nuevo);
+            $("btnModificar").addEventListener("click", modificar);
+            $("btnEliminar").addEventListener("click", eliminar);
+            $("btnGuardar").addEventListener("click", guardar);
+            $("btnCancelar").addEventListener("click", cancelar);
+
+            $(cfg.form).addEventListener("submit", e => {
+                e.preventDefault();
+                guardar();
+            });
+
+            cfg.filtros.forEach(id => {
+                $(id).addEventListener("input", render);
+                $(id).addEventListener("change", render);
+            });
+
+            // ----- Inicio -----
+            volverAlInicio();
+            mostrar("Presioná \"Nuevo\" para cargar un registro, o hacé clic en una fila de la tabla para modificarlo o eliminarlo.");
+}
+
+crearCrud({
+            key: "admins_biblioteca",
+            inicial: [{ id: 1, usuario: "admin", contrasena: "admin123", estado: "Activo" }],
+            form: "formAdministradores",
+            tbody: "dgv_Administradores",
+            campos: ["usuario", "contrasena", "estado"],
+            sinRecorte: ["contrasena"],
+            columnas: [
+                { campo: "id" },
+                { campo: "usuario" },
+                { campo: "contrasena", formato: v => "•".repeat(String(v).length) },
+                { campo: "estado" }
+            ],
+            filtros: ["txt_FiltroUsuario"],
+            filtrar: (x, v) => x.usuario.toLowerCase().includes(v("txt_FiltroUsuario")),
+            validar: (d, lista, idActual) => {
+                if (d.usuario.length < 3) return "El usuario debe tener al menos 3 caracteres.";
+                if (d.contrasena.length < 4) return "La contraseña debe tener al menos 4 caracteres.";
+                if (!d.estado) return "Seleccioná un estado.";
+                const repetido = lista.some(a => a.usuario.toLowerCase() === d.usuario.toLowerCase() && a.id !== idActual);
+                if (repetido) return "Ya existe un administrador con ese usuario.";
+                return null;
+            },
+            puedeEliminar: (item, lista) => {
+                if (lista.length <= 1) return "No se puede eliminar al único administrador.";
+                if (item.usuario === sessionStorage.getItem("sesion")) return "No podés eliminar el usuario con el que iniciaste sesión.";
+                return null;
+            }
+});
+    </script>
+
+</body>
+</html>

@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Préstamos - Biblioteca</title>
+    <link rel="stylesheet" href="CSS/prestamos.css" />
+    <script>if (!sessionStorage.getItem("sesion")) { location.replace("login.html"); }</script>
+</head>
+<body>
+
+    <header>
+        <h1>Gestión de Préstamos</h1>
+        <a href="menu (1).html">Volver al menú</a>
+    </header>
+
+    <main>
+        <h2>Registrar préstamos</h2>
+
+        <form id="formPrestamo" autocomplete="off">
+            <label for="cliente">Nombre del cliente:</label>
+            <input type="text" id="cliente" list="listaClientes" required />
+            <datalist id="listaClientes"></datalist>
+
+            <label for="libro">Libro:</label>
+            <input type="text" id="libro" list="listaLibros" required />
+            <datalist id="listaLibros"></datalist>
+
+            <label for="fechaPrestamo">Fecha de préstamo:</label>
+            <input type="date" id="fechaPrestamo" required />
+
+            <label for="fechaDevolucion">Fecha de devolución:</label>
+            <input type="date" id="fechaDevolucion" required />
+
+            <button type="submit">Registrar préstamo</button>
+        </form>
+
+        <p id="mensaje" class="mensaje"></p>
+
+        <h2>Préstamos registrados</h2>
+
+        <table id="tablaPrestamos">
+            <thead>
+                <tr>
+                    <th>Cliente</th>
+                    <th>Libro</th>
+                    <th>Fecha de préstamo</th>
+                    <th>Devolución</th>
+                    <th>Estado</th>
+                    <th>Acciones</th>
+                </tr>
+            </thead>
+            <tbody></tbody>
+        </table>
+    </main>
+
+    <script>
+        const $ = id => document.getElementById(id);
+        const form = $("formPrestamo");
+        const tbody = document.querySelector("#tablaPrestamos tbody");
+        const KEY = "prestamos_biblioteca";
+        const KEY_CLIENTES = "clientes_biblioteca";
+        const KEY_LIBROS = "libros_biblioteca";
+
+        const PRESTAMO_INICIAL = [{
+            cliente: "Juan Pérez",
+            libro: "El Principito",
+            fechaPrestamo: "10/11/2026",
+            fechaDevolucion: "20/11/2026",
+            estado: "Activo"
+        }];
+
+        // ---------- Almacenamiento ----------
+        function leerLS(key, porDefecto) {
+            try {
+                const d = JSON.parse(localStorage.getItem(key));
+                if (Array.isArray(d)) return d;
+            } catch (e) { }
+            return porDefecto;
+        }
+
+        function guardarLS(key, lista) {
+            try { localStorage.setItem(key, JSON.stringify(lista)); } catch (e) { }
+        }
+
+        function leerPrestamos() {
+            const d = leerLS(KEY, null);
+            if (d) return d;
+            const copia = PRESTAMO_INICIAL.map(x => Object.assign({}, x));
+            guardarLS(KEY, copia);
+            return copia;
+        }
+
+        // ---------- Utilidades ----------
+        function mostrar(texto, esError) {
+            const m = $("mensaje");
+            m.textContent = texto || "";
+            m.className = "mensaje" + (esError ? " error" : "");
+        }
+
+        function formatearFecha(iso) {
+            if (!iso) return "";
+            const [anio, mes, dia] = iso.split("-");
+            return dia + "/" + mes + "/" + anio;
+        }
+
+        function hoyISO() {
+            const h = new Date();
+            return h.getFullYear() + "-" +
+                String(h.getMonth() + 1).padStart(2, "0") + "-" +
+                String(h.getDate()).padStart(2, "0");
+        }
+
+        function cambiarEstadoLibro(titulo, estado) {
+            const libros = leerLS(KEY_LIBROS, []);
+            const libro = libros.find(l => l.titulo.toLowerCase() === String(titulo).toLowerCase());
+            if (libro) {
+                libro.estado = estado;
+                guardarLS(KEY_LIBROS, libros);
+            }
+        }
+
+        function cargarSugerencias() {
+            const listaC = $("listaClientes");
+            const listaL = $("listaLibros");
+            listaC.innerHTML = "";
+            listaL.innerHTML = "";
+            leerLS(KEY_CLIENTES, []).filter(c => c.estado === "Activo").forEach(c => {
+                const o = document.createElement("option");
+                o.value = c.nombre + " " + c.apellido;
+                listaC.appendChild(o);
+            });
+            leerLS(KEY_LIBROS, []).filter(l => l.estado === "Disponible").forEach(l => {
+                const o = document.createElement("option");
+                o.value = l.titulo;
+                listaL.appendChild(o);
+            });
+        }
+
+        // ---------- Acciones ----------
+        function devolver(index) {
+            const prestamos = leerPrestamos();
+            const p = prestamos[index];
+            if (!p || p.estado !== "Activo") return;
+            p.estado = "Devuelto";
+            guardarLS(KEY, prestamos);
+            cambiarEstadoLibro(p.libro, "Disponible");
+            cargarSugerencias();
+            render();
+            mostrar("Libro devuelto correctamente.");
+        }
+
+        function borrar(index) {
+            const prestamos = leerPrestamos();
+            const p = prestamos[index];
+            if (!p) return;
+            if (!confirm("¿Seguro que querés borrar este préstamo?")) return;
+            if (p.estado === "Activo") cambiarEstadoLibro(p.libro, "Disponible");
+            prestamos.splice(index, 1);
+            guardarLS(KEY, prestamos);
+            cargarSugerencias();
+            render();
+            mostrar("Préstamo borrado.");
+        }
+
+        function crearBoton(texto, accion) {
+            const b = document.createElement("button");
+            b.type = "button";
+            b.className = "btn-borrar";
+            b.textContent = texto;
+            b.addEventListener("click", accion);
+            return b;
+        }
+
+        function render() {
+            const prestamos = leerPrestamos();
+            tbody.innerHTML = "";
+
+            if (!prestamos.length) {
+                const tr = document.createElement("tr");
+                const td = document.createElement("td");
+                td.colSpan = 6;
+                td.textContent = "No hay préstamos registrados.";
+                tr.appendChild(td);
+                tbody.appendChild(tr);
+                return;
+            }
+
+            prestamos.forEach((p, index) => {
+                const tr = document.createElement("tr");
+                [p.cliente, p.libro, p.fechaPrestamo, p.fechaDevolucion, p.estado].forEach(texto => {
+                    const td = document.createElement("td");
+                    td.textContent = texto;
+                    tr.appendChild(td);
+                });
+                const acciones = document.createElement("td");
+                if (p.estado === "Activo") acciones.appendChild(crearBoton("Devolver", () => devolver(index)));
+                acciones.appendChild(crearBoton("Borrar", () => borrar(index)));
+                tr.appendChild(acciones);
+                tbody.appendChild(tr);
+            });
+        }
+
+        // ---------- Registrar ----------
+        form.addEventListener("submit", function (e) {
+            e.preventDefault();
+
+            const cliente = $("cliente").value.trim();
+            const libro = $("libro").value.trim();
+            const fp = $("fechaPrestamo").value;
+            const fd = $("fechaDevolucion").value;
+
+            if (fd < fp) {
+                mostrar("La fecha de devolución no puede ser anterior a la del préstamo.", true);
+                return;
+            }
+
+            // Si ya hay clientes cargados, el cliente debe existir y estar activo
+            const clientes = leerLS(KEY_CLIENTES, []);
+            if (clientes.length) {
+                const c = clientes.find(x => (x.nombre + " " + x.apellido).toLowerCase() === cliente.toLowerCase());
+                if (!c) {
+                    mostrar("El cliente no está registrado. Elegilo de la lista.", true);
+                    return;
+                }
+                if (c.estado !== "Activo") {
+                    mostrar("El cliente figura como " + c.estado.toLowerCase() + " y no puede retirar libros.", true);
+                    return;
+                }
+            }
+
+            // Si el libro está cargado, tiene que estar disponible
+            const libros = leerLS(KEY_LIBROS, []);
+            const l = libros.find(x => x.titulo.toLowerCase() === libro.toLowerCase());
+            if (l && l.estado !== "Disponible") {
+                mostrar('El libro "' + l.titulo + '" está ' + l.estado.toLowerCase() + ".", true);
+                return;
+            }
+
+            const prestamos = leerPrestamos();
+            prestamos.push({
+                cliente: cliente,
+                libro: l ? l.titulo : libro,
+                fechaPrestamo: formatearFecha(fp),
+                fechaDevolucion: formatearFecha(fd),
+                estado: "Activo"
+            });
+            guardarLS(KEY, prestamos);
+            if (l) cambiarEstadoLibro(l.titulo, "Prestado");
+
+            form.reset();
+            $("fechaPrestamo").value = hoyISO();
+            $("fechaDevolucion").min = $("fechaPrestamo").value;
+            cargarSugerencias();
+            render();
+            mostrar("Préstamo registrado correctamente.");
+        });
+
+        $("fechaPrestamo").addEventListener("change", function () {
+            $("fechaDevolucion").min = this.value;
+        });
+
+        // ---------- Inicio ----------
+        $("fechaPrestamo").value = hoyISO();
+        $("fechaDevolucion").min = $("fechaPrestamo").value;
+        cargarSugerencias();
+        render();
+    </script>
+
+</body>
+</html>

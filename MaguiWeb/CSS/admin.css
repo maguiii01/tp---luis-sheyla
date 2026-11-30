@@ -1,0 +1,418 @@
+/* ===== Tipografía Winkle (archivo en /fonts) ===== */
+@font-face {
+    font-family: 'Winkle';
+    src: url('../fonts/Winkle.woff2') format('woff2'), url('../fonts/Winkle.ttf') format('truetype');
+    font-weight: normal;
+    font-style: normal;
+    font-display: swap;
+}
+
+/* ===== Paleta: crema + azul índigo ===== */
+:root {
+    --crema: #FBF3DA;
+    --crema-claro: #FFFAEA;
+    --crema-oscuro: #F5ECCB;
+    --azul: #1A2DB0;
+    --azul-oscuro: #0F1D80;
+    --azul-claro: #8F9CE8;
+    --azul-suave: #E4E7FA;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+html {
+    background: var(--crema);
+}
+
+body {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 40px 24px 70px;
+    font-family: 'Winkle', 'Segoe UI', Arial, sans-serif;
+    font-size: 1rem;
+    color: var(--azul);
+    background: var(--crema);
+}
+
+/* ===== Títulos de sección ===== */
+h2 {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 34px 0 18px;
+    font-size: 1.35rem;
+    font-weight: normal;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    color: var(--azul);
+}
+
+    h2::before {
+        content: "";
+        width: 34px;
+        height: 8px;
+        border-radius: 999px;
+        background: var(--azul);
+    }
+
+hr {
+    margin: 40px 0;
+    border: 0;
+    border-top: 2px dashed var(--azul-claro);
+}
+
+/* ===== Formulario (tarjeta) ===== */
+form {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 16px 14px;
+    padding: 32px;
+    background: var(--crema-claro);
+    border: 2px solid var(--azul);
+    border-radius: 24px;
+    box-shadow: 0 12px 28px rgba(26, 45, 176, 0.15);
+}
+
+    form br {
+        display: none;
+    }
+
+label {
+    font-size: 0.85rem;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--azul-oscuro);
+}
+
+form label {
+    flex: 0 0 180px;
+}
+
+/* ===== Campos ===== */
+input,
+select {
+    font-family: inherit;
+    font-size: 1rem;
+    color: var(--azul-oscuro);
+    padding: 11px 14px;
+    background: #ffffff;
+    border: 2px solid var(--azul-claro);
+    border-radius: 12px;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+form input:not([type="submit"]),
+form select {
+    flex: 1 1 calc(100% - 200px);
+    min-width: 0;
+}
+
+select {
+    appearance: none;
+    -webkit-appearance: none;
+    padding-right: 40px;
+    cursor: pointer;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='14' height='9' viewBox='0 0 14 9'><path d='M1 1l6 6 6-6' fill='none' stroke='%231A2DB0' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/></svg>");
+    background-repeat: no-repeat;
+    background-position: right 14px center;
+}
+
+    input:focus,
+    select:focus {
+        border-color: var(--azul);
+        box-shadow: 0 0 0 4px rgba(26, 45, 176, 0.15);
+    }
+
+input:disabled {
+    background: var(--azul-suave);
+    color: #6b76c9;
+    cursor: not-allowed;
+}
+
+::placeholder {
+    color: #9aa3dd;
+}
+
+/* ===== Botones (pastilla azul) ===== */
+button,
+input[type="submit"] {
+    flex: 0 0 auto;
+    padding: 12px 28px;
+    font-family: inherit;
+    font-size: 0.95rem;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--crema);
+    background: var(--azul);
+    border: 2px solid var(--azul);
+    border-radius: 999px;
+    cursor: pointer;
+    box-shadow: 0 6px 14px rgba(26, 45, 176, 0.3);
+    transition: transform 0.15s, background 0.15s, color 0.15s, box-shadow 0.15s;
+}
+
+form button,
+form input[type="submit"] {
+    margin-top: 10px;
+}
+
+button:hover,
+input[type="submit"]:hover {
+    transform: translateY(-2px);
+    background: var(--azul-oscuro);
+    border-color: var(--azul-oscuro);
+    box-shadow: 0 10px 20px rgba(26, 45, 176, 0.4);
+}
+
+button:active,
+input[type="submit"]:active {
+    transform: translateY(0);
+}
+
+/* Botones secundarios (contorno) */
+#btnCancelar,
+#btnSalir,
+input[type="submit"][value="Cancelar"],
+input[type="submit"][value="Salir"] {
+    color: var(--azul);
+    background: transparent;
+    box-shadow: none;
+}
+
+    #btnCancelar:hover,
+    #btnSalir:hover,
+    input[type="submit"][value="Cancelar"]:hover,
+    input[type="submit"][value="Salir"]:hover {
+        color: var(--crema);
+        background: var(--azul);
+        border-color: var(--azul);
+    }
+
+/* ===== Filtros / búsqueda (fuera del formulario) ===== */
+body > br {
+    display: none;
+}
+
+body > label {
+    display: inline-block;
+    margin-bottom: 12px;
+}
+
+body > input,
+body > select {
+    min-width: 220px;
+    margin: 0 22px 12px 8px;
+}
+
+/* ===== Tabla ===== */
+table {
+    width: 100%;
+    border: 2px solid var(--azul);
+    border-collapse: separate;
+    border-spacing: 0;
+    border-radius: 20px;
+    overflow: hidden;
+    background: var(--crema-claro);
+    box-shadow: 0 12px 28px rgba(26, 45, 176, 0.15);
+}
+
+th {
+    padding: 14px 16px;
+    text-align: left;
+    font-size: 0.85rem;
+    font-weight: normal;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--crema);
+    background: var(--azul);
+    border: 0;
+}
+
+td {
+    padding: 13px 16px;
+    color: var(--azul-oscuro);
+    border: 0;
+    border-bottom: 1px solid #d9dcf5;
+}
+
+tbody tr:nth-child(even) td {
+    background: var(--crema-oscuro);
+}
+
+tbody tr:hover td {
+    background: var(--azul-suave);
+}
+
+tbody tr:last-child td {
+    border-bottom: 0;
+}
+
+/* ===== Título principal: banner azul con azulejos ===== */
+h1 {
+    margin: 0 0 36px;
+    padding: 30px 36px;
+    font-size: 2.4rem;
+    font-weight: normal;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--crema);
+    background-color: var(--azul);
+    background-image: linear-gradient(rgba(255, 255, 255, 0.1) 1px, transparent 1px), linear-gradient(90deg, rgba(255, 255, 255, 0.1) 1px, transparent 1px);
+    background-size: 42px 42px;
+    border-radius: 28px;
+    box-shadow: 0 12px 28px rgba(26, 45, 176, 0.25);
+}
+
+/* ===== Responsive ===== */
+@media (max-width: 820px) {
+    table {
+        display: block;
+        overflow-x: auto;
+        white-space: nowrap;
+    }
+}
+
+@media (max-width: 640px) {
+    body {
+        padding: 20px 14px 50px;
+    }
+
+    h1 {
+        font-size: 1.7rem;
+        padding: 22px;
+    }
+
+    form {
+        padding: 22px;
+    }
+
+        form label {
+            flex: 0 0 100%;
+        }
+
+        form input:not([type="submit"]),
+        form select {
+            flex: 1 1 100%;
+        }
+
+    button,
+    input[type="submit"] {
+        flex: 1 1 100%;
+    }
+
+    body > input,
+    body > select {
+        display: block;
+        width: 100%;
+        margin: 0 0 14px;
+    }
+}
+
+/* ===== Mensajes de estado ===== */
+.mensaje {
+    margin: 18px 0 0;
+    padding: 12px 18px;
+    color: var(--azul-oscuro);
+    background: var(--azul-suave);
+    border: 2px solid var(--azul-claro);
+    border-radius: 12px;
+}
+
+    .mensaje:empty {
+        display: none;
+    }
+
+    .mensaje.error {
+        color: #9b1c1c;
+        background: #fde3e0;
+        border-color: #f0a8a1;
+    }
+
+/* ===== Botones y campos deshabilitados ===== */
+select:disabled {
+    background-color: var(--azul-suave);
+    color: #6b76c9;
+    cursor: not-allowed;
+}
+
+button:disabled,
+button:disabled:hover {
+    opacity: 0.4;
+    cursor: not-allowed;
+    transform: none;
+    box-shadow: none;
+    background: var(--azul);
+}
+
+#btnCancelar:disabled,
+#btnCancelar:disabled:hover {
+    color: var(--azul);
+    background: transparent;
+}
+
+/* ===== Fila seleccionable ===== */
+tbody tr {
+    cursor: pointer;
+}
+
+    tbody tr.seleccionada td {
+        background: #CBD2F5;
+        color: var(--azul-oscuro);
+    }
+
+/* ===== Cabecera con botón "Volver al menú" ===== */
+header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 36px;
+    padding: 30px 36px;
+    color: var(--crema);
+    background-color: var(--azul);
+    background-image: linear-gradient(rgba(255, 255, 255, 0.1) 1px, transparent 1px), linear-gradient(90deg, rgba(255, 255, 255, 0.1) 1px, transparent 1px);
+    background-size: 42px 42px;
+    border-radius: 28px;
+    box-shadow: 0 12px 28px rgba(26, 45, 176, 0.25);
+}
+
+    header h1 {
+        margin: 0;
+        padding: 0;
+        font-size: 2.2rem;
+        background: none;
+        border-radius: 0;
+        box-shadow: none;
+    }
+
+    header a {
+        padding: 10px 24px;
+        font-size: 0.9rem;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        text-decoration: none;
+        color: var(--crema);
+        border: 2px solid var(--crema);
+        border-radius: 999px;
+        transition: background 0.15s, color 0.15s;
+    }
+
+        header a:hover {
+            color: var(--azul);
+            background: var(--crema);
+        }
+
+@media (max-width: 640px) {
+    header {
+        padding: 22px;
+    }
+
+        header h1 {
+            font-size: 1.5rem;
+        }
+}

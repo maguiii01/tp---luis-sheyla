@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Iniciar sesión</title>
+    <link href="CSS/acceso.css" rel="stylesheet" type="text/css" />
+</head>
+<body>
+    <form id="formlogin" autocomplete="off">
+        <div></div>
+        <div>
+            <h2>Bienvenido</h2>
+            <p>Ingresa tus datos para continuar</p>
+
+            <label for="Txt_Usuario">Usuario:</label>
+            <input id="Txt_Usuario" type="text" maxlength="30" autofocus />
+
+            <label for="Txt_Contrasena">Contraseña:</label>
+            <input id="Txt_Contrasena" type="password" maxlength="30" autocomplete="new-password" />
+
+            <button type="submit" id="btn_login">Ingresar</button>
+
+            <p id="mensaje" style="margin: 18px 0 0; min-height: 1.2em;"></p>
+        </div>
+    </form>
+
+    <script>
+        const KEY = "admins_biblioteca";
+        const ADMIN_INICIAL = [{ id: 1, usuario: "admin", contrasena: "admin123", estado: "Activo" }];
+
+        function leerAdmins() {
+            try {
+                const d = JSON.parse(localStorage.getItem(KEY));
+                if (Array.isArray(d) && d.length) return d;
+            } catch (e) { }
+            try { localStorage.setItem(KEY, JSON.stringify(ADMIN_INICIAL)); } catch (e) { }
+            return ADMIN_INICIAL;
+        }
+
+        function error(texto) {
+            const m = document.getElementById("mensaje");
+            m.style.color = "#b3261e";
+            m.textContent = texto;
+        }
+
+        document.getElementById("formlogin").addEventListener("submit", function (e) {
+            e.preventDefault();
+            const usuario = document.getElementById("Txt_Usuario").value.trim();
+            const clave = document.getElementById("Txt_Contrasena").value;
+
+            if (!usuario || !clave) { error("Completá usuario y contraseña."); return; }
+
+            const admin = leerAdmins().find(a =>
+                a.usuario.toLowerCase() === usuario.toLowerCase() && a.contrasena === clave);
+
+            if (!admin) { error("Usuario o contraseña incorrectos."); return; }
+            if (admin.estado !== "Activo") { error("Este usuario está inactivo."); return; }
+
+            sessionStorage.setItem("sesion", admin.usuario);
+            location.href = "menu (1).html";
+        });
+    </script>
+</body>
+</html>

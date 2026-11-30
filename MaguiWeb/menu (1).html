@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Menú Principal</title>
+    <link href="CSS/menu.css" rel="stylesheet" type="text/css" />
+    <script>if (!sessionStorage.getItem("sesion")) { location.replace("login.html"); }</script>
+</head>
+<body>
+    <div>
+        <h2>Menú Principal</h2>
+        <button type="button" data-ir="clientes.html">Clientes</button>
+        <button type="button" data-ir="libros.html">Libros</button>
+        <button type="button" data-ir="prestamos.html">Préstamos</button>
+        <button type="button" data-ir="admin.html">Administradores</button>
+        <button type="button" id="btnSalir">Salir</button>
+    </div>
+
+    <script>
+        document.querySelectorAll("button[data-ir]").forEach(function (b) {
+            b.addEventListener("click", function () { location.href = b.dataset.ir; });
+        });
+        document.getElementById("btnSalir").addEventListener("click", function () {
+            sessionStorage.removeItem("sesion");
+            location.href = "login.html";
+        });
+    </script>
+</body>
+</html>
